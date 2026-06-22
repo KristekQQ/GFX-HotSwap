@@ -1,0 +1,5 @@
+node_modules/
+uploads/
+backups/
+config.local.json
+npm-debug.log*

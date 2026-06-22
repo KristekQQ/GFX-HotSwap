@@ -1,0 +1,1818 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GFX HotSwap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #efe9dd;
+      --ink: #10212d;
+      --panel: #143244;
+      --panel-2: #1c4258;
+      --line: rgba(255,255,255,0.12);
+      --text: #eff7fb;
+      --muted: #a7c1cf;
+      --accent: #ffb703;
+      --accent-2: #8ecae6;
+      --good: #97e7a2;
+      --warn: #ff9f68;
+      --danger: #ff6b6b;
+      --shadow: 0 20px 45px rgba(0,0,0,0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #f7d488 0, rgba(247,212,136,0.4) 18%, transparent 36%),
+        radial-gradient(circle at bottom right, #9ed9e8 0, rgba(158,217,232,0.45) 20%, transparent 40%),
+        linear-gradient(135deg, #efe9dd, #f8f6f2);
+    }
+
+    .page {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 20px 40px;
+    }
+
+    .hero,
+    .panel {
+      background: linear-gradient(135deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1.7fr 1fr;
+      gap: 18px;
+      align-items: end;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin-top: 10px;
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.45;
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 10px;
+    }
+
+    .chip-row,
+    .actions,
+    .toolbar,
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .chip,
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+
+    .status-pill.ok {
+      color: #d7ffe0;
+      background: rgba(151,231,162,0.12);
+    }
+
+    .status-pill.warn {
+      color: #ffe4cf;
+      background: rgba(255,159,104,0.12);
+    }
+
+    .panel {
+      margin-top: 16px;
+      padding: 18px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(7,20,29,0.22);
+      color: var(--text);
+      padding: 12px 14px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 16px;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed rgba(255,255,255,0.22);
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #1b1010;
+    }
+
+    button.small {
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .stat .label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat .value {
+      margin-top: 8px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 0.85fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255,255,255,0.05);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(255,255,255,0.2);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-2);
+      background: rgba(142,202,230,0.12);
+      color: var(--text);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 640px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255,255,255,0.04);
+      transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+    }
+
+    .item:hover {
+      transform: translateY(-1px);
+    }
+
+    .item.unpaired {
+      border-color: rgba(255,159,104,0.46);
+    }
+
+    .item.drop-target {
+      border-color: var(--accent-2);
+      background: rgba(142,202,230,0.12);
+    }
+
+    .item.paired-upload {
+      border-color: rgba(151,231,162,0.46);
+    }
+
+    .item.armed-upload {
+      border-color: rgba(255,183,3,0.58);
+      box-shadow: inset 0 0 0 1px rgba(255,183,3,0.35);
+      background: rgba(255,183,3,0.1);
+    }
+
+    .preview {
+      width: 70px;
+      height: 70px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+      padding: 6px;
+    }
+
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .title {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .meta {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .pair-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: rgba(151,231,162,0.12);
+      color: #dcffe3;
+      border: 1px solid rgba(151,231,162,0.28);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .drag-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .active-upload {
+      margin-top: 12px;
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: rgba(255,183,3,0.12);
+      border: 1px solid rgba(255,183,3,0.25);
+      color: #fff1c2;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .warning-box,
+    .info-box {
+      margin-top: 14px;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .warning-box {
+      background: rgba(255,159,104,0.12);
+      border: 1px solid rgba(255,159,104,0.24);
+      color: #ffe7d8;
+    }
+
+    .info-box {
+      background: rgba(142,202,230,0.12);
+      border: 1px solid rgba(142,202,230,0.24);
+      color: #e3f8ff;
+    }
+
+    .log {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(3,10,16,0.26);
+      padding: 14px;
+      min-height: 84px;
+      max-height: 170px;
+      overflow: auto;
+      font-family: Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      line-height: 1.4;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .empty {
+      padding: 18px;
+      border-radius: 16px;
+      border: 1px dashed rgba(255,255,255,0.18);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .branch-meta {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      min-height: 18px;
+    }
+
+    @media (max-width: 1100px) {
+      .hero,
+      .controls,
+      .stats,
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div>
+        <div class="chip-row">
+          <div class="chip">wcgames sibling-aware</div>
+          <div class="chip">drag and drop mapping</div>
+          <div class="chip">hot reload friendly</div>
+        </div>
+        <h1>GFX HotSwap</h1>
+        <p>
+          Vyber hru z <code>../wcgames/casino-games</code>, nahraj nové soubory z <code>res/gfx</code>,
+          nech si je automaticky spárovat podle cesty nebo názvu a aplikuj změnu bez zbytečného restartu běžícího <code>wcgames</code>.
+        </p>
+      </div>
+      <div class="hero-side">
+        <div class="status-pill" id="serverPill">Zjišťuju stav wcgames…</div>
+        <div class="status-pill" id="selectedPill">Žádná hra</div>
+        <div class="status-pill" id="buildPill">Build list: 0</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="controls">
+        <div class="field">
+          <label for="pathInput">wcgames root</label>
+          <input id="pathInput" type="text" placeholder="/mnt/c/.../wcgames">
+        </div>
+        <div class="field">
+          <label for="gameSelect">Hra</label>
+          <select id="gameSelect"></select>
+        </div>
+        <div class="field">
+          <label for="searchInput">Filtr souborů</label>
+          <input id="searchInput" type="text" placeholder="game.png, _bitmaps, symbols...">
+        </div>
+      </div>
+
+      <div class="controls" style="margin-top: 14px;">
+        <div class="field">
+          <label for="branchSearchInput">Hledat branch</label>
+          <input id="branchSearchInput" type="text" placeholder="master, feature/..., release/...">
+        </div>
+        <div class="field">
+          <label for="branchSelect">Git branch</label>
+          <select id="branchSelect"></select>
+        </div>
+        <div class="field">
+          <label>Git ve wcgames</label>
+          <div class="toolbar">
+            <div class="status-pill" id="branchPill">Branch: načítám…</div>
+            <div class="status-pill" id="gitDirtyPill">Worktree: neznámý</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" style="margin-top: 14px;">
+        <div class="field">
+          <label for="gitUsernameInput">Git user</label>
+          <input id="gitUsernameInput" type="text" autocomplete="username" placeholder="GitLab login">
+        </div>
+        <div class="field">
+          <label for="gitPasswordInput">Git token / heslo</label>
+          <input id="gitPasswordInput" type="password" autocomplete="current-password" placeholder="Nepovinne, neposila se nikam mimo git">
+        </div>
+        <div class="field">
+          <label>Git auth</label>
+          <div class="toolbar">
+            <div class="status-pill" id="gitAuthPill">Git auth: nezjištěno</div>
+            <button class="secondary small" id="saveGitAuth" type="button">Uložit Git auth</button>
+            <button class="ghost small" id="clearGitAuth" type="button">Smazat</button>
+          </div>
+          <div class="branch-meta">
+            Token se ulozi jen lokalne do <code>config.local.json</code>, ktery je v <code>.gitignore</code>.
+          </div>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top: 14px;">
+        <button id="savePath">Uložit cestu</button>
+        <button class="secondary" id="reloadAll">Znovu načíst</button>
+        <button class="secondary" id="refreshBranches">Načíst branche</button>
+        <button class="secondary" id="updateBranch">Přepnout + update</button>
+        <button class="danger" id="revertUpdateBranch">Revert změny + přepnout</button>
+        <button class="secondary" id="prepareGame">Build + start hry</button>
+        <button class="secondary" id="autoPair">Auto-pair</button>
+        <button class="ghost" id="clearPairs">Odpojit páry</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Port</div>
+          <div class="value" id="portValue">-</div>
+        </div>
+        <div class="stat">
+          <div class="label">GFX soubory</div>
+          <div class="value" id="fileCountValue">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Nahrané</div>
+          <div class="value" id="uploadCountValue">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Spárováno</div>
+          <div class="value" id="pairCountValue">0</div>
+        </div>
+      </div>
+
+      <div class="info-box" id="infoBox">
+        Když klikneš na build pro zvolenou hru, appka ji přidá do <code>properties.build.json</code> a sama spustí nebo restartuje <code>node start.js</code>. Po samotné výměně assetů nechá běžící proces být, pokud už je hra zbuilděná a stačí hot reload.
+      </div>
+
+      <div class="warning-box" id="warningBox" hidden></div>
+      <div class="log" id="liveLog"></div>
+    </section>
+
+    <section class="panel">
+      <div class="workspace">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Target soubory</h2>
+              <p class="muted">Cíle z <code>casino-games/&lt;hra&gt;/res/gfx</code></p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="list" id="targetList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Nahrané soubory</h2>
+              <p class="muted">Přetáhni je na target nebo nech auto-pair</p>
+            </div>
+            <div class="card-actions">
+              <button class="secondary small" id="pickFiles">Soubory</button>
+              <button class="secondary small" id="pickFolder">Složka</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="dropzone" id="dropzone">
+              Přetáhni sem export z Cocos Studia nebo jednotlivé soubory.
+            </div>
+            <input id="fileInput" type="file" multiple hidden>
+            <input id="folderInput" type="file" webkitdirectory multiple hidden>
+
+            <div class="actions" style="margin-top: 14px;">
+              <button id="applyChanges">Aplikovat změny</button>
+              <button class="danger" id="rollbackChanges">Obnovit poslední zálohu</button>
+            </div>
+
+            <div class="active-upload" id="activeUploadInfo">
+              Není vybraný žádný upload. Vyber soubor klikem nebo ho přetáhni na target.
+            </div>
+
+            <div class="list" id="uploadList" style="margin-top: 14px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      config: null,
+      status: null,
+      gitStatus: null,
+      games: [],
+      branches: [],
+      buildList: [],
+      selectedGame: '',
+      selectedBranch: '',
+      branchQuery: '',
+      files: [],
+      uploads: [],
+      pairs: new Map(),
+      filter: '',
+      armedUploadId: ''
+    };
+
+    const pathInput = document.getElementById('pathInput');
+    const gameSelect = document.getElementById('gameSelect');
+    const searchInput = document.getElementById('searchInput');
+    const branchSearchInput = document.getElementById('branchSearchInput');
+    const branchSelect = document.getElementById('branchSelect');
+    const gitUsernameInput = document.getElementById('gitUsernameInput');
+    const gitPasswordInput = document.getElementById('gitPasswordInput');
+    const saveGitAuthBtn = document.getElementById('saveGitAuth');
+    const clearGitAuthBtn = document.getElementById('clearGitAuth');
+    const savePathBtn = document.getElementById('savePath');
+    const reloadAllBtn = document.getElementById('reloadAll');
+    const refreshBranchesBtn = document.getElementById('refreshBranches');
+    const updateBranchBtn = document.getElementById('updateBranch');
+    const revertUpdateBranchBtn = document.getElementById('revertUpdateBranch');
+    const prepareGameBtn = document.getElementById('prepareGame');
+    const autoPairBtn = document.getElementById('autoPair');
+    const clearPairsBtn = document.getElementById('clearPairs');
+    const pickFilesBtn = document.getElementById('pickFiles');
+    const pickFolderBtn = document.getElementById('pickFolder');
+    const fileInput = document.getElementById('fileInput');
+    const folderInput = document.getElementById('folderInput');
+    const applyBtn = document.getElementById('applyChanges');
+    const rollbackBtn = document.getElementById('rollbackChanges');
+    const dropzone = document.getElementById('dropzone');
+
+    const serverPill = document.getElementById('serverPill');
+    const selectedPill = document.getElementById('selectedPill');
+    const buildPill = document.getElementById('buildPill');
+    const branchPill = document.getElementById('branchPill');
+    const gitDirtyPill = document.getElementById('gitDirtyPill');
+    const gitAuthPill = document.getElementById('gitAuthPill');
+    const portValue = document.getElementById('portValue');
+    const fileCountValue = document.getElementById('fileCountValue');
+    const uploadCountValue = document.getElementById('uploadCountValue');
+    const pairCountValue = document.getElementById('pairCountValue');
+    const warningBox = document.getElementById('warningBox');
+    const targetList = document.getElementById('targetList');
+    const uploadList = document.getElementById('uploadList');
+    const liveLog = document.getElementById('liveLog');
+    const activeUploadInfo = document.getElementById('activeUploadInfo');
+    const LAST_GAME_STORAGE_KEY = 'gfx-hotswap:last-game';
+    const GIT_USERNAME_STORAGE_KEY = 'gfx-hotswap:git-username';
+
+    let logStream = null;
+    const renderedLogEntries = new Set();
+
+    window.addEventListener('unhandledrejection', event => {
+      event.preventDefault();
+      const reason = event.reason;
+      const message = reason && reason.message ? reason.message : String(reason || 'Neocekavana chyba');
+      showWarning(message);
+    });
+
+    init().catch(error => {
+      showWarning(error.message || String(error));
+    });
+
+    async function init() {
+      state.selectedGame = loadLastSelectedGame();
+      gitUsernameInput.value = loadGitUsername();
+      bindEvents();
+      await reloadEverything();
+      await loadLogs();
+      startLogStream();
+    }
+
+    function bindEvents() {
+      savePathBtn.addEventListener('click', savePath);
+      reloadAllBtn.addEventListener('click', reloadEverything);
+      refreshBranchesBtn.addEventListener('click', () => refreshGitData(true));
+      updateBranchBtn.addEventListener('click', updateBranch);
+      revertUpdateBranchBtn.addEventListener('click', revertAndUpdateBranch);
+      saveGitAuthBtn.addEventListener('click', saveGitAuth);
+      clearGitAuthBtn.addEventListener('click', clearGitAuth);
+      prepareGameBtn.addEventListener('click', prepareGame);
+      autoPairBtn.addEventListener('click', () => {
+        autoPair();
+        render();
+      });
+      clearPairsBtn.addEventListener('click', () => {
+        state.pairs.clear();
+        state.armedUploadId = '';
+        render();
+      });
+      pickFilesBtn.addEventListener('click', () => fileInput.click());
+      pickFolderBtn.addEventListener('click', () => folderInput.click());
+      fileInput.addEventListener('change', () => uploadFiles(fileInput.files));
+      folderInput.addEventListener('change', () => uploadFiles(folderInput.files));
+      gameSelect.addEventListener('change', async () => {
+        state.selectedGame = gameSelect.value;
+        saveLastSelectedGame(state.selectedGame);
+        state.pairs.clear();
+        state.armedUploadId = '';
+        await loadFiles();
+      });
+      branchSearchInput.addEventListener('input', async () => {
+        state.branchQuery = branchSearchInput.value.trim().toLowerCase();
+        await refreshGitData(false);
+      });
+      gitUsernameInput.addEventListener('input', () => {
+        saveGitUsername(gitUsernameInput.value.trim());
+        renderGitAuthStatus();
+      });
+      gitPasswordInput.addEventListener('input', () => {
+        renderGitAuthStatus();
+      });
+      branchSelect.addEventListener('change', async () => {
+        const currentBranch = state.gitStatus?.currentBranch || '';
+        state.selectedBranch = branchSelect.value;
+        saveLastSelectedBranch(state.selectedBranch);
+        if (state.selectedBranch && state.selectedBranch !== currentBranch) {
+          if (state.gitStatus?.dirty) {
+            showWarning(`Branch update je zablokovany, wcgames ma ${state.gitStatus.dirtyCount || 0} lokalnich zmen. Pro zahozni zmen pouzij tlacitko "Revert zmeny + prepnout".`);
+            renderGitStatus();
+            return;
+          }
+          await updateBranch();
+          return;
+        }
+        hideWarning();
+        renderGitStatus();
+      });
+      searchInput.addEventListener('input', () => {
+        state.filter = searchInput.value.trim().toLowerCase();
+        render();
+      });
+      applyBtn.addEventListener('click', applyChanges);
+      rollbackBtn.addEventListener('click', rollbackChanges);
+
+      dropzone.addEventListener('dragover', event => {
+        event.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('dragover');
+      });
+      dropzone.addEventListener('drop', async event => {
+        event.preventDefault();
+        dropzone.classList.remove('dragover');
+        const droppedEntries = await extractDroppedEntries(event.dataTransfer);
+        uploadFiles(droppedEntries);
+      });
+    }
+
+    async function reloadEverything() {
+      hideWarning();
+      await loadConfig();
+      await loadStatus();
+      await refreshGitData(false);
+      await loadGames();
+      await loadFiles();
+      render();
+    }
+
+    async function requestJson(url, options = {}) {
+      let response;
+      try {
+        response = await fetch(url, options);
+      } catch (error) {
+        throw new Error(`Spojeni se serverem selhalo: ${error.message}`);
+      }
+
+      const raw = await response.text();
+      let data = {};
+      if (raw) {
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          throw new Error(raw.slice(0, 400) || 'Server vratil neplatny JSON');
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || `Pozadavek selhal (${response.status})`);
+      }
+
+      return data;
+    }
+
+    function loadLastSelectedGame() {
+      try {
+        return localStorage.getItem(LAST_GAME_STORAGE_KEY) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function saveLastSelectedGame(game) {
+      try {
+        if (game) {
+          localStorage.setItem(LAST_GAME_STORAGE_KEY, game);
+        } else {
+          localStorage.removeItem(LAST_GAME_STORAGE_KEY);
+        }
+      } catch {
+        // ignore storage failures
+      }
+    }
+
+    function getBranchStorageKey(rootOverride) {
+      const rootValue = String(rootOverride || state.config?.wcgamesRoot || pathInput.value || '').trim().toLowerCase();
+      return `gfx-hotswap:last-branch:${rootValue}`;
+    }
+
+    function loadLastSelectedBranch(rootOverride) {
+      try {
+        return localStorage.getItem(getBranchStorageKey(rootOverride)) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function saveLastSelectedBranch(branch, rootOverride) {
+      try {
+        const key = getBranchStorageKey(rootOverride);
+        if (branch) {
+          localStorage.setItem(key, branch);
+        } else {
+          localStorage.removeItem(key);
+        }
+      } catch {
+        // ignore storage failures
+      }
+    }
+
+    function loadGitUsername() {
+      try {
+        return localStorage.getItem(GIT_USERNAME_STORAGE_KEY) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function saveGitUsername(username) {
+      try {
+        if (username) {
+          localStorage.setItem(GIT_USERNAME_STORAGE_KEY, username);
+        } else {
+          localStorage.removeItem(GIT_USERNAME_STORAGE_KEY);
+        }
+      } catch {
+        // ignore storage failures
+      }
+    }
+
+    function getGitAuthPayload() {
+      return {
+        username: gitUsernameInput.value.trim(),
+        password: gitPasswordInput.value
+      };
+    }
+
+    async function loadConfig() {
+      const data = await requestJson('/api/config');
+      state.config = data;
+      pathInput.value = data.wcgamesRoot;
+      if (data.gitAuth?.username && !gitUsernameInput.value.trim()) {
+        gitUsernameInput.value = data.gitAuth.username;
+        saveGitUsername(data.gitAuth.username);
+      }
+      renderGitAuthStatus();
+    }
+
+    async function saveGitAuth() {
+      const gitAuth = getGitAuthPayload();
+      if (!gitAuth.username || !gitAuth.password) {
+        showWarning('Vypln Git user i token/heslo a potom dej Ulozit Git auth');
+        return;
+      }
+
+      const data = await requestJson('/api/config/git-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gitAuth })
+      });
+
+      state.config = {
+        ...(state.config || {}),
+        gitAuth: {
+          username: data.username,
+          configured: data.configured
+        }
+      };
+      saveGitUsername(data.username);
+      gitPasswordInput.value = '';
+      hideWarning();
+      renderGitAuthStatus();
+    }
+
+    async function clearGitAuth() {
+      const data = await requestJson('/api/config/git-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear' })
+      });
+
+      state.config = {
+        ...(state.config || {}),
+        gitAuth: {
+          username: data.username,
+          configured: data.configured
+        }
+      };
+      gitPasswordInput.value = '';
+      hideWarning();
+      renderGitAuthStatus();
+    }
+
+    async function loadStatus() {
+      const data = await requestJson('/api/status');
+      state.status = data;
+      state.buildList = data.buildList || [];
+      renderStatus();
+    }
+
+    async function refreshGitData(refresh = false) {
+      branchSearchInput.value = state.branchQuery;
+
+      try {
+        const query = new URLSearchParams();
+        if (state.branchQuery) {
+          query.set('q', state.branchQuery);
+        }
+
+        const branchRequest = refresh
+          ? requestJson('/api/git/branches/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              q: state.branchQuery,
+              gitAuth: getGitAuthPayload()
+            })
+          })
+          : requestJson(`/api/git/branches?${query.toString()}`);
+
+        const [gitStatus, branchData] = await Promise.all([
+          requestJson('/api/git/status'),
+          branchRequest
+        ]);
+
+        state.gitStatus = {
+          ...gitStatus,
+          error: ''
+        };
+        state.branches = branchData.branches || [];
+        if (branchData.gitWarning) {
+          showWarning(branchData.gitWarning);
+        }
+
+        const storedBranch = loadLastSelectedBranch();
+        const availableBranchNames = state.branches.map(branch => branch.name);
+        const preferredBranch = state.selectedBranch || storedBranch || gitStatus.currentBranch || '';
+        state.selectedBranch = availableBranchNames.includes(preferredBranch)
+          ? preferredBranch
+          : (gitStatus.currentBranch || availableBranchNames[0] || '');
+
+        saveLastSelectedBranch(state.selectedBranch);
+      } catch (error) {
+        state.gitStatus = {
+          currentBranch: '',
+          dirty: false,
+          upstream: '',
+          dirtyCount: 0,
+          error: error.message
+        };
+        state.branches = [];
+        state.selectedBranch = '';
+      }
+
+      renderGitStatus();
+    }
+
+    async function loadGames() {
+      const data = await requestJson('/api/games');
+
+      state.games = data.games || [];
+      state.buildList = data.buildList || state.buildList || [];
+      gameSelect.innerHTML = '';
+
+      if (!state.games.length) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Nenalezena zadna hra s res/gfx';
+        gameSelect.appendChild(option);
+        state.selectedGame = '';
+        saveLastSelectedGame('');
+        return;
+      }
+
+      const preferredGame = state.selectedGame || loadLastSelectedGame();
+      const current = state.games.includes(preferredGame) ? preferredGame : state.games[0];
+      state.selectedGame = current;
+      saveLastSelectedGame(current);
+
+      state.games.forEach(game => {
+        const option = document.createElement('option');
+        option.value = game;
+        option.textContent = game;
+        option.selected = game === current;
+        gameSelect.appendChild(option);
+      });
+    }
+
+    async function loadFiles() {
+      if (!state.selectedGame) {
+        state.files = [];
+        render();
+        return;
+      }
+
+      const data = await requestJson(`/api/games/${encodeURIComponent(state.selectedGame)}/files`);
+      state.files = data.files || [];
+      filterInvalidPairs();
+      render();
+    }
+
+    async function loadLogs() {
+      let data;
+      try {
+        data = await requestJson('/api/logs');
+      } catch {
+        return;
+      }
+      liveLog.textContent = '';
+      renderedLogEntries.clear();
+      (data.logs || []).forEach(appendLogEntry);
+    }
+
+    function startLogStream() {
+      if (logStream) {
+        logStream.close();
+      }
+      logStream = new EventSource('/api/logs/stream');
+      logStream.onmessage = event => {
+        appendLogEntry(event.data);
+      };
+    }
+
+    function appendLogEntry(entry) {
+      if (!entry || renderedLogEntries.has(entry)) {
+        return;
+      }
+      renderedLogEntries.add(entry);
+      if (liveLog.textContent) {
+        liveLog.textContent += '\n';
+      }
+      liveLog.textContent += entry;
+      liveLog.scrollTop = liveLog.scrollHeight;
+    }
+
+    async function savePath() {
+      const wcgamesRoot = pathInput.value.trim();
+      if (!wcgamesRoot) {
+        showWarning('Vypln wcgames root');
+        return;
+      }
+
+      const data = await requestJson('/api/config/path', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wcgamesRoot })
+      });
+
+      hideWarning();
+      state.selectedBranch = loadLastSelectedBranch(wcgamesRoot);
+      await reloadEverything();
+    }
+
+    async function updateBranch() {
+      const branch = String(state.selectedBranch || state.gitStatus?.currentBranch || '').trim();
+      if (!branch) {
+        showWarning('Nejdřív vyber branch');
+        return;
+      }
+      if (state.gitStatus?.dirty) {
+        showWarning(`Branch update je zablokovany, wcgames ma ${state.gitStatus.dirtyCount || 0} lokalnich zmen. Pro zahozni zmen pouzij tlacitko "Revert zmeny + prepnout".`);
+        return;
+      }
+
+      const data = await requestJson('/api/git/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          branch,
+          gitAuth: getGitAuthPayload()
+        })
+      });
+
+      hideWarning();
+      state.gitStatus = {
+        ...(data.gitStatus || state.gitStatus || {}),
+        error: ''
+      };
+      state.branches = data.branches || state.branches;
+      state.selectedBranch = data.gitStatus?.currentBranch || branch;
+      saveLastSelectedBranch(state.selectedBranch);
+
+      await reloadEverything();
+
+      if (data.serverStatus?.startError) {
+        showWarning(`wcgames po branch update nenastartovalo: ${data.serverStatus.startError}`);
+      } else if (data.gitStatus?.gitWarning) {
+        showWarning(data.gitStatus.gitWarning);
+      }
+    }
+
+    async function revertAndUpdateBranch() {
+      const branch = String(state.selectedBranch || state.gitStatus?.currentBranch || '').trim();
+      if (!branch) {
+        showWarning('Nejdřív vyber branch');
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Tohle udela git reset --hard HEAD ve wcgames a potom prepne branch na ${branch}. Lokalni tracked zmeny budou ztraceny. Pokracovat?`
+      );
+      if (!confirmed) {
+        return;
+      }
+
+      const data = await requestJson('/api/git/revert-and-update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          branch,
+          gitAuth: getGitAuthPayload()
+        })
+      });
+
+      hideWarning();
+      state.gitStatus = {
+        ...(data.gitStatus || state.gitStatus || {}),
+        error: ''
+      };
+      state.branches = data.branches || state.branches;
+      state.selectedBranch = data.gitStatus?.currentBranch || branch;
+      saveLastSelectedBranch(state.selectedBranch);
+
+      await reloadEverything();
+
+      if (data.serverStatus?.startError) {
+        showWarning(`wcgames po revert+branch update nenastartovalo: ${data.serverStatus.startError}`);
+      } else if (data.gitStatus?.gitWarning) {
+        showWarning(data.gitStatus.gitWarning);
+      }
+    }
+
+    async function prepareGame() {
+      if (!state.selectedGame) {
+        showWarning('Nejdriv vyber hru');
+        return;
+      }
+
+      const data = await requestJson('/api/prepare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game: state.selectedGame })
+      });
+
+      await loadStatus();
+      state.buildList = data.buildList || state.buildList;
+      renderStatus();
+      if (data.startError) {
+        showWarning(`Build/start selhal: ${data.startError}`);
+      } else if (data.skippedBecauseHotReloadBusy) {
+        showWarning(`wcgames uz ma obsazeny hotReload port ${data.serverStatus?.hotReloadPort || ''}, takze appka nespustila druhou instanci.`);
+      } else if (data.skippedBecauseRunning) {
+        showWarning('wcgames uz bezel, takze appka jen upravila build list a bezici proces nechala bez restartu.');
+      } else {
+        hideWarning();
+      }
+    }
+
+    function normalizeRelativePath(value) {
+      return String(value || '')
+        .replace(/\\/g, '/')
+        .replace(/^\/+/, '')
+        .replace(/\/+/g, '/');
+    }
+
+    function readEntryFile(entry) {
+      return new Promise((resolve, reject) => {
+        entry.file(resolve, reject);
+      });
+    }
+
+    function readDirectoryBatch(reader) {
+      return new Promise((resolve, reject) => {
+        reader.readEntries(resolve, reject);
+      });
+    }
+
+    async function walkFileSystemHandle(handle, prefix = '') {
+      const basePath = normalizeRelativePath(prefix);
+      if (handle.kind === 'file') {
+        const file = await handle.getFile();
+        return [{
+          file,
+          relativePath: normalizeRelativePath(basePath ? `${basePath}/${handle.name}` : handle.name)
+        }];
+      }
+
+      if (handle.kind !== 'directory') {
+        return [];
+      }
+
+      const nextPrefix = normalizeRelativePath(basePath ? `${basePath}/${handle.name}` : handle.name);
+      const files = [];
+      for await (const child of handle.values()) {
+        files.push(...await walkFileSystemHandle(child, nextPrefix));
+      }
+      return files;
+    }
+
+    async function walkDroppedEntry(entry, prefix = '') {
+      const basePath = normalizeRelativePath(prefix);
+      if (entry.isFile) {
+        const file = await readEntryFile(entry);
+        return [{
+          file,
+          relativePath: normalizeRelativePath(basePath ? `${basePath}/${entry.name}` : entry.name)
+        }];
+      }
+
+      if (!entry.isDirectory) {
+        return [];
+      }
+
+      const nextPrefix = normalizeRelativePath(basePath ? `${basePath}/${entry.name}` : entry.name);
+      const reader = entry.createReader();
+      const children = [];
+
+      while (true) {
+        const batch = await readDirectoryBatch(reader);
+        if (!batch.length) {
+          break;
+        }
+        children.push(...batch);
+      }
+
+      const files = [];
+      for (const child of children) {
+        files.push(...await walkDroppedEntry(child, nextPrefix));
+      }
+      return files;
+    }
+
+    async function extractDroppedEntries(dataTransfer) {
+      const items = Array.from(dataTransfer?.items || []);
+      if (items.length) {
+        const extracted = [];
+        for (const item of items) {
+          const handle = typeof item.getAsFileSystemHandle === 'function'
+            ? await item.getAsFileSystemHandle().catch(() => null)
+            : null;
+          if (handle) {
+            extracted.push(...await walkFileSystemHandle(handle));
+            continue;
+          }
+
+          const entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+          if (entry) {
+            extracted.push(...await walkDroppedEntry(entry));
+            continue;
+          }
+
+          const file = item.getAsFile ? item.getAsFile() : null;
+          if (file) {
+            extracted.push({
+              file,
+              relativePath: normalizeRelativePath(file.webkitRelativePath || file.name)
+            });
+          }
+        }
+
+        if (extracted.length) {
+          const deduped = new Map();
+          for (const item of extracted) {
+            if (!item?.file) {
+              continue;
+            }
+            const key = normalizeRelativePath(item.relativePath || item.file.webkitRelativePath || item.file.name);
+            if (!deduped.has(key)) {
+              deduped.set(key, {
+                file: item.file,
+                relativePath: key
+              });
+            }
+          }
+          return Array.from(deduped.values());
+        }
+      }
+
+      return Array.from(dataTransfer?.files || []).map(file => ({
+        file,
+        relativePath: normalizeRelativePath(file.webkitRelativePath || file.name)
+      }));
+    }
+
+    async function uploadFiles(fileList) {
+      const entries = Array.from(fileList || []).map(item => {
+        if (item && item.file instanceof File) {
+          return {
+            file: item.file,
+            relativePath: normalizeRelativePath(item.relativePath || item.file.webkitRelativePath || item.file.name)
+          };
+        }
+
+        return {
+          file: item,
+          relativePath: normalizeRelativePath(item?.webkitRelativePath || item?.name)
+        };
+      }).filter(item => item.file);
+
+      if (!entries.length) {
+        return;
+      }
+
+      const formData = new FormData();
+      for (const entry of entries) {
+        formData.append('files', entry.file);
+        formData.append('relativePaths', entry.relativePath);
+      }
+
+      const data = await requestJson('/api/uploads', { method: 'POST', body: formData });
+      state.uploads.push(...(data.uploaded || []));
+      if (!state.armedUploadId && state.uploads.length) {
+        state.armedUploadId = state.uploads[state.uploads.length - 1].id;
+      }
+      autoPair();
+      render();
+      fileInput.value = '';
+      folderInput.value = '';
+    }
+
+    function filterInvalidPairs() {
+      const validTargets = new Set(state.files.map(file => file.relPath));
+      const validUploads = new Set(state.uploads.map(upload => upload.id));
+      const nextPairs = new Map();
+
+      for (const [target, uploadId] of state.pairs.entries()) {
+        if (validTargets.has(target) && validUploads.has(uploadId)) {
+          nextPairs.set(target, uploadId);
+        }
+      }
+
+      state.pairs = nextPairs;
+      if (state.armedUploadId && !validUploads.has(state.armedUploadId)) {
+        state.armedUploadId = '';
+      }
+    }
+
+    function autoPair() {
+      const uniqueBaseTargets = new Map();
+      const duplicateBases = new Set();
+      const normalizedTargets = state.files.map(file => ({
+        file,
+        normalized: normalizePath(file.relPath),
+        base: basename(file.name).toLowerCase()
+      }));
+
+      normalizedTargets.forEach(entry => {
+        if (uniqueBaseTargets.has(entry.base)) {
+          duplicateBases.add(entry.base);
+        } else {
+          uniqueBaseTargets.set(entry.base, entry.file.relPath);
+        }
+      });
+
+      for (const upload of state.uploads) {
+        if ([...state.pairs.values()].includes(upload.id)) {
+          continue;
+        }
+
+        const uploadPath = normalizePath(upload.relativePath || upload.originalName);
+        const suffixMatches = normalizedTargets.filter(entry =>
+          entry.normalized === uploadPath || entry.normalized.endsWith(`/${uploadPath}`)
+        );
+
+        if (suffixMatches.length === 1 && !state.pairs.has(suffixMatches[0].file.relPath)) {
+          state.pairs.set(suffixMatches[0].file.relPath, upload.id);
+          continue;
+        }
+
+        const uploadBase = basename(upload.originalName).toLowerCase();
+        if (!duplicateBases.has(uploadBase)) {
+          const target = uniqueBaseTargets.get(uploadBase);
+          if (target && !state.pairs.has(target)) {
+            state.pairs.set(target, upload.id);
+          }
+        }
+      }
+    }
+
+    async function applyChanges() {
+      if (!state.selectedGame) {
+        showWarning('Nejdriv vyber hru');
+        return;
+      }
+      if (!state.pairs.size) {
+        showWarning('Neni spárován zadny soubor');
+        return;
+      }
+
+      const mappings = [...state.pairs.entries()].map(([target, replacementId]) => ({
+        target,
+        replacementId
+      }));
+
+      const data = await requestJson('/api/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game: state.selectedGame, mappings })
+      });
+
+      hideWarning();
+      await loadStatus();
+      await loadFiles();
+      state.buildList = data.buildList || state.buildList;
+      if (data.startError) {
+        showWarning(`Build/start selhal: ${data.startError}`);
+      } else if (data.skippedBecauseHotReloadBusy) {
+        showWarning(`wcgames uz ma obsazeny hotReload port ${data.serverStatus?.hotReloadPort || ''}, takze appka nespustila druhou instanci.`);
+      } else if (data.skippedBecauseRunning && data.buildTriggered === false) {
+        showWarning('wcgames uz bezel, takze se pouzil jen hot reload workflow bez restartu procesu.');
+      } else {
+        hideWarning();
+      }
+    }
+
+    async function rollbackChanges() {
+      if (!state.selectedGame) {
+        showWarning('Nejdriv vyber hru');
+        return;
+      }
+
+      const data = await requestJson('/api/rollback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game: state.selectedGame })
+      });
+
+      hideWarning();
+      await loadFiles();
+    }
+
+    function render() {
+      renderStatus();
+      renderGitStatus();
+      renderGitAuthStatus();
+      renderTargets();
+      renderUploads();
+      renderActiveUploadInfo();
+    }
+
+    function renderActiveUploadInfo() {
+      const upload = state.uploads.find(item => item.id === state.armedUploadId);
+      if (!upload) {
+        activeUploadInfo.textContent = 'Není vybraný žádný upload. Vyber soubor klikem nebo ho přetáhni na target.';
+        return;
+      }
+      activeUploadInfo.textContent = `Vybraný upload: ${upload.relativePath || upload.originalName}. Klikni na target pro přiřazení nebo soubor přetáhni.`;
+    }
+
+    function renderStatus() {
+      const status = state.status || {};
+      const buildList = state.buildList || status.buildList || [];
+      const selectedInBuild = state.selectedGame && buildList.includes(state.selectedGame);
+
+      serverPill.className = `status-pill ${status.serverRunning ? 'ok' : 'warn'}`;
+      serverPill.textContent = status.serverRunning
+        ? `wcgames běží na 127.0.0.1:${status.localPort}`
+        : `wcgames neběží${status.localPort ? `, připraveno pro port ${status.localPort}` : ''}`;
+
+      selectedPill.className = `status-pill ${selectedInBuild ? 'ok' : 'warn'}`;
+      selectedPill.textContent = state.selectedGame
+        ? `${state.selectedGame}${selectedInBuild ? ' je v build listu' : ' zatim neni v build listu'}`
+        : 'Žádná hra';
+
+      buildPill.className = 'status-pill';
+      buildPill.textContent = `Build list: ${(buildList || []).length} her`;
+
+      portValue.textContent = status.localPort || '-';
+      fileCountValue.textContent = String(state.files.length);
+      uploadCountValue.textContent = String(state.uploads.length);
+      pairCountValue.textContent = String(state.pairs.size);
+    }
+
+    function renderGitStatus() {
+      const gitStatus = state.gitStatus || {};
+      const currentBranch = gitStatus.currentBranch || '';
+
+      if (gitStatus.error) {
+        branchPill.className = 'status-pill warn';
+        branchPill.textContent = 'Branch: nedostupná';
+        gitDirtyPill.className = 'status-pill warn';
+        gitDirtyPill.textContent = 'Worktree: chyba gitu';
+      } else if (currentBranch) {
+        branchPill.className = `status-pill ${gitStatus.dirty ? 'warn' : 'ok'}`;
+        branchPill.textContent = `Branch: ${currentBranch}`;
+        gitDirtyPill.className = `status-pill ${gitStatus.dirty ? 'warn' : 'ok'}`;
+        gitDirtyPill.textContent = gitStatus.dirty
+          ? `Worktree: ${gitStatus.dirtyCount || 0} lokalnich zmen`
+          : 'Worktree: cisty';
+      } else {
+        branchPill.className = 'status-pill';
+        branchPill.textContent = 'Branch: nezjištěná';
+        gitDirtyPill.className = 'status-pill';
+        gitDirtyPill.textContent = 'Worktree: neznámý';
+      }
+
+      branchSelect.innerHTML = '';
+      const options = [...state.branches];
+      if (state.selectedBranch && !options.some(branch => branch.name === state.selectedBranch)) {
+        options.unshift({
+          name: state.selectedBranch,
+          local: false,
+          remote: false,
+          current: state.selectedBranch === currentBranch,
+          synthetic: true
+        });
+      }
+
+      if (!options.length) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = gitStatus.error ? 'Git branch nedostupna' : 'Nenalezena zadna branch';
+        branchSelect.appendChild(option);
+      } else {
+        options.forEach(branch => {
+          const option = document.createElement('option');
+          option.value = branch.name;
+          option.selected = branch.name === state.selectedBranch;
+          option.textContent = branch.synthetic
+            ? `${branch.name} • mimo filtr`
+            : `${branch.name}${branch.current ? ' • current' : ''}${branch.local ? '' : ' • remote'}`;
+          branchSelect.appendChild(option);
+        });
+      }
+
+      branchSelect.disabled = !!gitStatus.error || !options.length;
+      updateBranchBtn.disabled = !!gitStatus.error || !!gitStatus.dirty || !(state.selectedBranch || currentBranch);
+      revertUpdateBranchBtn.disabled = !!gitStatus.error || !gitStatus.dirty || !(state.selectedBranch || currentBranch);
+    }
+
+    function renderGitAuthStatus() {
+      const configured = !!state.config?.gitAuth?.configured;
+      const configuredUsername = state.config?.gitAuth?.username || '';
+      const formHasToken = !!gitUsernameInput.value.trim() && !!gitPasswordInput.value;
+
+      if (formHasToken) {
+        gitAuthPill.className = 'status-pill ok';
+        gitAuthPill.textContent = `Git auth: pripraveno pro ${gitUsernameInput.value.trim()}`;
+        return;
+      }
+
+      if (configured) {
+        gitAuthPill.className = 'status-pill ok';
+        gitAuthPill.textContent = `Git auth: ulozeno pro ${configuredUsername}`;
+        return;
+      }
+
+      gitAuthPill.className = 'status-pill warn';
+      gitAuthPill.textContent = 'Git auth: neulozeno';
+    }
+
+    function renderTargets() {
+      targetList.innerHTML = '';
+
+      const filtered = state.files.filter(file => {
+        if (!state.filter) {
+          return true;
+        }
+        const haystack = `${file.name} ${file.relPath}`.toLowerCase();
+        return haystack.includes(state.filter);
+      });
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = state.selectedGame ? 'Filtru neodpovida zadny soubor.' : 'Nejdriv vyber hru.';
+        targetList.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(file => {
+        const pairedUploadId = state.pairs.get(file.relPath);
+        const pairedUpload = state.uploads.find(upload => upload.id === pairedUploadId);
+
+        const item = document.createElement('div');
+        item.className = `item${pairedUpload ? '' : ' unpaired'}`;
+        item.addEventListener('click', () => {
+          if (state.armedUploadId) {
+            state.pairs.set(file.relPath, state.armedUploadId);
+            render();
+          }
+        });
+        item.addEventListener('dragenter', event => {
+          event.preventDefault();
+          item.classList.add('drop-target');
+        });
+        item.addEventListener('dragover', event => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+          item.classList.add('drop-target');
+        });
+        item.addEventListener('dragleave', () => item.classList.remove('drop-target'));
+        item.addEventListener('drop', event => {
+          event.preventDefault();
+          item.classList.remove('drop-target');
+          const uploadId = event.dataTransfer.getData('application/x-upload-id')
+            || event.dataTransfer.getData('text/plain')
+            || event.dataTransfer.getData('text/upload-id');
+          if (uploadId) {
+            state.pairs.set(file.relPath, uploadId);
+            state.armedUploadId = uploadId;
+            render();
+          }
+        });
+
+        const preview = document.createElement('div');
+        preview.className = 'preview';
+        if (file.isImage) {
+          const image = document.createElement('img');
+          image.src = `/api/games/${encodeURIComponent(state.selectedGame)}/file?path=${encodeURIComponent(file.relPath)}`;
+          image.alt = file.name;
+          image.draggable = false;
+          preview.appendChild(image);
+        } else {
+          preview.textContent = (file.ext || 'file').replace('.', '').toUpperCase();
+        }
+
+        const content = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'title';
+        title.textContent = file.name;
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `${file.relPath} • ${formatSize(file.size)}`;
+        content.appendChild(title);
+        content.appendChild(meta);
+
+        if (pairedUpload) {
+          const badge = document.createElement('div');
+          badge.className = 'pair-badge';
+          badge.textContent = `Nahrada: ${pairedUpload.relativePath || pairedUpload.originalName}`;
+          content.appendChild(badge);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'secondary small';
+          removeBtn.style.marginTop = '8px';
+          removeBtn.textContent = 'Odebrat par';
+          removeBtn.addEventListener('click', event => {
+            event.stopPropagation();
+            state.pairs.delete(file.relPath);
+            render();
+          });
+          content.appendChild(removeBtn);
+        }
+
+        item.appendChild(preview);
+        item.appendChild(content);
+        targetList.appendChild(item);
+      });
+    }
+
+    function renderUploads() {
+      uploadList.innerHTML = '';
+
+      if (!state.uploads.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Zatim nic nahraneho.';
+        uploadList.appendChild(empty);
+        return;
+      }
+
+      state.uploads.forEach(upload => {
+        const paired = [...state.pairs.values()].includes(upload.id);
+        const item = document.createElement('div');
+        item.className = `item${paired ? ' paired-upload' : ''}${state.armedUploadId === upload.id ? ' armed-upload' : ''}`;
+        item.draggable = true;
+        item.addEventListener('click', () => {
+          state.armedUploadId = upload.id;
+          render();
+        });
+        item.addEventListener('dragstart', event => {
+          event.dataTransfer.effectAllowed = 'copy';
+          event.dataTransfer.setData('application/x-upload-id', upload.id);
+          event.dataTransfer.setData('text/plain', upload.id);
+          event.dataTransfer.setData('text/upload-id', upload.id);
+          state.armedUploadId = upload.id;
+        });
+        item.addEventListener('dragend', () => {
+          render();
+        });
+
+        const preview = document.createElement('div');
+        preview.className = 'preview';
+        if (upload.isImage) {
+          const image = document.createElement('img');
+          image.src = `/api/uploads/${encodeURIComponent(upload.id)}/file`;
+          image.alt = upload.originalName;
+          image.draggable = false;
+          preview.appendChild(image);
+        } else {
+          preview.textContent = (upload.ext || 'file').replace('.', '').toUpperCase();
+        }
+
+        const content = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'title';
+        title.textContent = upload.originalName;
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `${upload.relativePath || upload.originalName} • ${formatSize(upload.size)}`;
+        content.appendChild(title);
+        content.appendChild(meta);
+
+        const dragHint = document.createElement('div');
+        dragHint.className = 'drag-hint';
+        dragHint.textContent = state.armedUploadId === upload.id
+          ? 'Vybráno pro klik na target nebo drag'
+          : 'Klikni nebo pretahni na target';
+        content.appendChild(dragHint);
+
+        const clearBtn = document.createElement('button');
+        clearBtn.className = 'secondary small';
+        clearBtn.style.marginTop = '8px';
+        clearBtn.textContent = 'Zrusit pary';
+        clearBtn.draggable = false;
+        clearBtn.addEventListener('click', event => {
+          event.stopPropagation();
+          for (const [target, uploadId] of state.pairs.entries()) {
+            if (uploadId === upload.id) {
+              state.pairs.delete(target);
+            }
+          }
+          if (state.armedUploadId === upload.id) {
+            state.armedUploadId = '';
+          }
+          render();
+        });
+        content.appendChild(clearBtn);
+
+        item.appendChild(preview);
+        item.appendChild(content);
+        uploadList.appendChild(item);
+      });
+    }
+
+    function showWarning(message) {
+      warningBox.hidden = false;
+      warningBox.textContent = message;
+    }
+
+    function hideWarning() {
+      warningBox.hidden = true;
+      warningBox.textContent = '';
+    }
+
+    function normalizePath(value) {
+      return String(value || '')
+        .replace(/\\/g, '/')
+        .replace(/^\/+/, '')
+        .replace(/\/+/g, '/')
+        .toLowerCase();
+    }
+
+    function basename(value) {
+      const parts = String(value || '').split(/[\\/]/);
+      return parts[parts.length - 1] || '';
+    }
+
+    function formatSize(bytes) {
+      const units = ['B', 'KB', 'MB', 'GB'];
+      let value = Number(bytes || 0);
+      let unitIndex = 0;
+      while (value >= 1024 && unitIndex < units.length - 1) {
+        value /= 1024;
+        unitIndex += 1;
+      }
+      return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+    }
+  </script>
+</body>
+</html>
